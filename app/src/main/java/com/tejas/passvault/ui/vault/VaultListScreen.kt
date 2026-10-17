@@ -11,6 +11,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Photo
 import androidx.compose.material.icons.filled.Search
@@ -52,10 +53,15 @@ fun VaultListScreen(
     onOpenSettings: () -> Unit,
     onViewLoginActivity: () -> Unit,
     onOpenPhotoVault: () -> Unit,
-    onLock: () -> Unit
+    onLock: () -> Unit,
+    // The hidden vault reuses this exact screen: same layout, fed from the hidden vault's own
+    // store, with a Notes button where Settings would be.
+    hidden: Boolean = false,
+    onOpenNotes: () -> Unit = {}
 ) {
-    val credentials by vm.credentials.collectAsState()
-    val failedAttempts by vm.failedAttemptsSinceLastLogin.collectAsState()
+    val credentials by (if (hidden) vm.hiddenCredentials else vm.credentials).collectAsState()
+    val mainFailedAttempts by vm.failedAttemptsSinceLastLogin.collectAsState()
+    val failedAttempts = if (hidden) 0 else mainFailedAttempts
     var query by remember { mutableStateOf("") }
     val filtered = credentials.filter {
         query.isBlank() ||
@@ -76,8 +82,14 @@ fun VaultListScreen(
                     IconButton(onClick = onOpenPhotoVault) {
                         Icon(Icons.Filled.Photo, contentDescription = "Photo vault")
                     }
-                    IconButton(onClick = onOpenSettings) {
-                        Icon(Icons.Filled.Settings, contentDescription = "Settings")
+                    if (hidden) {
+                        IconButton(onClick = onOpenNotes) {
+                            Icon(Icons.Filled.Description, contentDescription = "Notes")
+                        }
+                    } else {
+                        IconButton(onClick = onOpenSettings) {
+                            Icon(Icons.Filled.Settings, contentDescription = "Settings")
+                        }
                     }
                 }
             )
